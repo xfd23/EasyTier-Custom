@@ -14,6 +14,11 @@ import app.tauri.plugin.Plugin
 import android.webkit.WebView
 import org.json.JSONArray
 
+// JSObject (org.json) does not convert Java arrays: put() would serialize them
+// with toString() ("[Ljava.lang.String;@..."), so the frontend must receive a
+// real JSON array instead.
+private fun Array<String>.toJsonArray(): JSONArray = JSONArray(this.toList())
+
 @InvokeArg
 class PingArgs {
     var value: String? = null
@@ -169,8 +174,8 @@ class VpnServicePlugin(private val activity: Activity) : Plugin(activity) {
         val ret = JSObject()
         ret.put("running", TauriVpnService.self != null)
         ret.put("ipv4Addr", TauriVpnService.ipv4Addr)
-        ret.put("ipv4Addrs", JSONArray(TauriVpnService.ipv4Addrs))
-        ret.put("routes", JSONArray(TauriVpnService.routes))
+        ret.put("ipv4Addrs", TauriVpnService.ipv4Addrs.toJsonArray())
+        ret.put("routes", TauriVpnService.routes.toJsonArray())
         ret.put("dns", TauriVpnService.dns)
         invoke.resolve(ret)
     }

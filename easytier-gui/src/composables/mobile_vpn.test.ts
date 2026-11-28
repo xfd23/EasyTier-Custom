@@ -171,6 +171,24 @@ beforeEach(() => {
 })
 
 describe('mobile VPN reconciliation', () => {
+  it('ignores non-array native payloads instead of splitting them into characters', async () => {
+    // Older plugin builds serialized Java arrays with toString().
+    mocks.getVpnStatus.mockResolvedValue({
+      running: true,
+      ipv4Addrs: '[Ljava.lang.String;@be57b70',
+      routes: 123,
+    } as any)
+    setConfig('A')
+    setReady('A', '10.0.0.1')
+    const vpn = await loadVpnModule()
+    await vpn.syncMobileVpnService()
+    expect(mocks.stopVpn).toHaveBeenCalledOnce()
+    expect(mocks.startVpn).toHaveBeenCalledWith(expect.objectContaining({
+      ipv4Addrs: ['10.0.0.1/24'],
+      routes: ['10.0.0.0/24'],
+    }))
+  })
+
   it('starts an IPv6-only VPN after DHCPv6 becomes ready', async () => {
     setConfig('A')
     mocks.configs.get('A')!.dhcpv6 = true

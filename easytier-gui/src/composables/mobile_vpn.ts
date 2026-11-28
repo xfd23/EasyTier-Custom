@@ -18,6 +18,12 @@ interface vpnStatus {
   dns: string | null | undefined
 }
 
+// Native plugin payloads cross a JSON bridge; never treat a non-array (for
+// example a stringified Java array) as a list, or a string splits into chars.
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
 let vpnReconcileTimer: ReturnType<typeof setTimeout> | null = null
 const VPN_RECONCILE_INTERVAL_MS = 2000
 const VPN_RECONCILE_MAX_ATTEMPTS = 60
@@ -174,8 +180,8 @@ function syncVpnStatusFromNative(status: Awaited<ReturnType<typeof get_vpn_statu
     return
   }
 
-  curVpnStatus.ipv4Addrs = [...(status?.ipv4Addrs ?? [])]
-  curVpnStatus.routes = [...(status?.routes ?? [])]
+  curVpnStatus.ipv4Addrs = stringArray(status?.ipv4Addrs)
+  curVpnStatus.routes = stringArray(status?.routes)
   curVpnStatus.dns = status?.dns ?? undefined
 }
 
